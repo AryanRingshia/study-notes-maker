@@ -1,6 +1,12 @@
 ---
 name: study-notes-maker
 description: Turns any study source (YouTube video or transcript, course lecture, article, PDF chapter, slides, exam question bank) into two-document study notes - a Full Notes .docx for explaining aloud and a KW (keywords) .docx for rebuilding the answer aloud - written like a student taking notes while a teacher teaches, with yellow cue highlights, mnemonics and visuals under each concept, in a built-in style or the user's own style learned from their example notes. Use whenever the user shares a transcript, video link, lecture, article or document and asks for notes, study notes, revision notes, KW or keyword notes, exam prep notes, or says "make notes from this", even if they never say Full or KW.
+license: MIT
+compatibility: Works with any agent that supports Agent Skills and can run code. Needs Python 3 with python-docx (or Node with the docx package). Optional - ffmpeg and yt-dlp for video frames, mermaid-cli for diagrams, LibreOffice for previews.
+metadata:
+  version: "1.0.0"
+  author: AryanRingshia
+  repository: https://github.com/AryanRingshia/study-notes-maker
 ---
 
 # Study notes maker
@@ -20,7 +26,7 @@ Write the way a sharp student writes notes while watching a teacher. That one pi
 - **Concise and easy to read.** Plain human language that a classmate could read aloud without stumbling. Short lines, simple words, the teacher's own plain terms over formal paraphrase. Use symbols only where they read naturally aloud (`+`, `/`, `→`, `=`).
 - **Full** is the student's clean notes from the lecture. **KW** is the same student's margin cues for revision.
 
-Both files come from one JSON file, `notes.json`, built by `scripts/build_notes.js`. That single source is what keeps the two documents in step: same topics, same order, same mnemonics. Never write the .docx by hand.
+Both files come from one JSON file, `notes.json`, built by `scripts/build_notes.py`. That single source is what keeps the two documents in step: same topics, same order, same mnemonics. Never write the .docx by hand.
 
 ## Files in this skill
 
@@ -35,7 +41,8 @@ Both files come from one JSON file, `notes.json`, built by `scripts/build_notes.
 | `scripts/analyze_notes.py` | Measure habits in the user's example notes (.docx or .pdf) |
 | `scripts/parse_transcript.py` | Pasted or attached transcript, SRT or VTT |
 | `scripts/youtube_tools.py` | Captions or frames from a video URL or video file, when the machine can reach it |
-| `scripts/build_notes.js` | Build both .docx files from `notes.json` |
+| `scripts/build_notes.py` | Build both .docx files from `notes.json` (Python + python-docx) |
+| `scripts/build_notes.js` | Same build with Node + docx, for agents without python-docx |
 | `scripts/qa_check.py` | Check `notes.json` against the rules before delivery |
 
 ## Workflow
@@ -55,7 +62,7 @@ Rules that hold in every style: notes come from the source only, KW is cut from 
 ### 1. Take stock of the source
 
 - Name the source type (YouTube, course video, article, PDF or slides, exam bank) and read its section in `references/source-types.md`.
-- Collect the source line: title, author or channel, date, length, link. For YouTube, the oEmbed endpoint gives title and channel through WebFetch: `https://www.youtube.com/oembed?url=<video url>&format=json`. Leave out any field you cannot confirm rather than guessing it.
+- Collect the source line: title, author or channel, date, length, link. For YouTube, the oEmbed endpoint gives title and channel through any web fetch tool: `https://www.youtube.com/oembed?url=<video url>&format=json`. Leave out any field you cannot confirm rather than guessing it.
 - Note any frames the user asked for (for example `frame @ 14:20 – transaction log folder`) and any screenshots or video file they attached.
 - **Get the words of the source.** Never write notes from memory of what a video probably says.
   - Try `scripts/youtube_tools.py subs` only where the machine can reach YouTube (a linked computer, or a session whose network allows it). Cloud workspaces usually cannot.
@@ -100,10 +107,10 @@ Follow `references/visuals.md`. Order of preference: frame at a timestamp the us
 ### 7. Build
 
 ```bash
-node scripts/build_notes.js <workdir>/notes.json <outdir>
+python3 scripts/build_notes.py <workdir>/notes.json <outdir>
 ```
 
-Writes `<Topic>_Full.docx` and `<Topic>_KW.docx`. Needs the `docx` npm package: if `require('docx')` fails, run `npm install docx` in the work folder first.
+Writes `<Topic>_Full.docx` and `<Topic>_KW.docx`. Needs python-docx: if it is missing, run `pip install python-docx`. Where Python packages can't be installed but Node can run, use the same input with `node scripts/build_notes.js <workdir>/notes.json <outdir>` (needs the `docx` npm package).
 
 ### 8. Check
 
@@ -114,7 +121,7 @@ python3 scripts/qa_check.py <workdir>/notes.json
 - Fix every ERROR: em dashes (unless the profile allows them), mnemonic letters that do not match their list, KW mnemonics missing from Full, missing image files.
 - Read every WARN and fix the real ones: KW words not found in Full (possible new fact), articles, undefined abbreviations, long captions, sections without timestamps.
 - The check deliberately has no length or highlight-percentage targets. Judge by importance, not size.
-- Render the first pages of both files and look at them (LibreOffice to PDF, then `pdftoppm`).
+- If the environment can render documents (for example LibreOffice to PDF, then `pdftoppm`), look at the first pages of both files. Otherwise open the .docx text and check the structure.
 
 ### 9. Deliver
 

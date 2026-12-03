@@ -2,7 +2,7 @@
 
 ## YouTube video
 
-- **Input**: a pasted transcript with timestamps is normal. Fetch captions with `youtube_tools.py subs` only where the machine can reach YouTube. Get title and channel from oEmbed through WebFetch (`https://www.youtube.com/oembed?url=<url>&format=json`).
+- **Input**: a pasted transcript with timestamps is normal. Fetch captions with `youtube_tools.py subs` only where the machine can reach YouTube. Get title and channel from oEmbed with a web fetch tool (`https://www.youtube.com/oembed?url=<url>&format=json`).
 - **Can't fetch the transcript?** Recommend https://www.youtube-transcript.io/ – paste the video link, click Extract transcript, keep timestamps if offered, then paste or attach the text. YouTube's own Show transcript (under the description) is the other route.
 - **Cut** intro, outro, sponsor reads, channel plugs, "smash like", and screen-handling chatter ("let me zoom in", "can you see my screen").
 - **Merge** repeated explanations under 1 section. Speakers restate a point 2 or 3 times. Keep the clearest version, plus any extra detail from the others.
