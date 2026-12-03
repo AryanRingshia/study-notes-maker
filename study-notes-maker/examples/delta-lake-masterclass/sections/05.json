@@ -1,0 +1,713 @@
+[
+ {
+  "id": "s30",
+  "header": "30. 3 ways to run OPTIMIZE – manual, optimize write, auto compaction",
+  "kw_header": "Manual / optimize write / auto compaction",
+  "timestamp": "4:26:03",
+  "full": [
+   {
+    "t": "list",
+    "style": "n",
+    "intro": "3 approaches",
+    "mnemonic": "MOA",
+    "items": [
+     "**==Manual OPTIMIZE==** – run command on table – optional predicate – ==simplest + most widely followed==",
+     "**==Optimize write==** – automatic – ==combines small writes to partition into single write==",
+     "**==Auto compaction==** – automatic – ==compacts small files after writes== once minimum file count reached"
+    ]
+   },
+   {
+    "t": "p",
+    "x": "**==Optimize write==** – traditional write – ==several executors write to same partition== (eg date = 2025-05-01) → each writes ==small parquet file== → small file problem"
+   },
+   {
+    "t": "b",
+    "x": "With optimize write – data from executors ==shuffled== → ==single write command== per partition → ==appropriately sized files=="
+   },
+   {
+    "t": "b",
+    "x": "Trade-off – ==shuffle costly== (data transfer) → ==poor fit when optimizing write latency== – ==good fit for small file problem=="
+   },
+   {
+    "t": "img",
+    "path": "img/optwrite.png",
+    "alt": "Traditional write: 3 executors write 3 small files; optimize write: shuffle then single write",
+    "caption": "Drawn from source – traditional vs optimize write",
+    "width_in": 3.3,
+    "timestamp": "4:27:10"
+   },
+   {
+    "t": "code",
+    "x": "(df.repartition(288)\n   .write.mode(\"overwrite\")\n   .partitionBy(\"category\")\n   .option(\"optimizeWrite\", \"true\")\n   .saveAsTable(\"delta_catalog.delta_db.optimize_example_3\"))",
+    "lang": "python"
+   },
+   {
+    "t": "p",
+    "x": "Lab – repartition(288) ==without== optimize write → many files per partition – query ==6.97 s== – ==with== optimize write → ==1 file per partition== – query ==1.82 s=="
+   },
+   {
+    "t": "p",
+    "x": "**==Auto compaction==** – for ==frequent small updates== – optimize write ==still leaves small files== when each update itself is small"
+   },
+   {
+    "t": "b",
+    "x": "After write → runs ==compaction (OPTIMIZE)== → appropriately sized files"
+   },
+   {
+    "t": "b",
+    "x": "Not for arbitrary file count – `spark.databricks.delta.autoCompact.minNumFiles` – ==default 50== – lab set to 3"
+   },
+   {
+    "t": "b",
+    "x": "Enable auto compact property `autoOptimize.autoCompact` = true – lab also ==disabled optimize write== – otherwise shuffle merges files first and auto compaction effect not visible"
+   },
+   {
+    "t": "p",
+    "x": "Lab – new partition written with repartition(5) → ==6 files== = 5 small + ==1 bigger from auto compaction== – 5 small ones ==tombstoned== until VACUUM"
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "",
+      "Manual OPTIMIZE",
+      "Optimize write",
+      "Auto compaction"
+     ],
+     [
+      "When",
+      "On demand – optional predicate",
+      "==During write==",
+      "==After write=="
+     ],
+     [
+      "How",
+      "Bin packing compaction",
+      "==Shuffle → single write== per partition",
+      "Compaction when ==min files reached=="
+     ],
+     [
+      "Cost / limit",
+      "Run + schedule yourself",
+      "==Shuffle cost== – adds write latency",
+      "Small updates still write small files first"
+     ]
+    ],
+    "widths": [
+     1.3,
+     1.85,
+     1.85,
+     1.8
+    ]
+   }
+  ],
+  "kw": [
+   {
+    "t": "list",
+    "style": "n",
+    "intro": "",
+    "mnemonic": "MOA",
+    "items": [
+     "**==Manual OPTIMIZE==**",
+     "**==Optimize write==** – ==shuffled – single write command==",
+     "**==Auto compaction==** – ==compacts small files after writes=="
+    ]
+   },
+   {
+    "t": "img",
+    "path": "img/optwrite.png",
+    "alt": "Optimize write diagram",
+    "caption": "Shuffle → single write",
+    "width_in": 2.6,
+    "timestamp": "4:27:10"
+   },
+   {
+    "t": "p",
+    "x": "Optimize write – ==shuffle costly – poor fit when optimizing write latency== – auto compaction `minNumFiles` ==default 50=="
+   }
+  ]
+ },
+ {
+  "id": "s31",
+  "header": "31. VACUUM – what it does, what it doesn't, time travel impact",
+  "kw_header": "VACUUM",
+  "timestamp": "4:38:42",
+  "full": [
+   {
+    "t": "p",
+    "x": "Delete / update / merge → old records ==become irrelevant== → Delta ==does not physically delete== them – ==tombstones== = ==soft delete=="
+   },
+   {
+    "t": "p",
+    "x": "==VACUUM== – ==physically removes tombstoned files== from cloud storage / disk"
+   },
+   {
+    "t": "p",
+    "x": "**2 key points**"
+   },
+   {
+    "t": "n",
+    "x": "VACUUM ==saves storage cost== – ==does NOT make queries faster== – popular ==misconception== – which files to scan is decided at ==delta log level== → scanned data same before + after",
+    "restart": true
+   },
+   {
+    "t": "n",
+    "x": "VACUUM ==limits time travel== – versions needing removed files ==can no longer be read=="
+   },
+   {
+    "t": "p",
+    "x": "eg – after OPTIMIZE – 5 tombstoned + 1 active file – queries already read only active file – VACUUM just deletes the 5"
+   },
+   {
+    "t": "p",
+    "x": "**Lab** vacuum_example_1:"
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "Version",
+      "Operation",
+      "Files needed"
+     ],
+     [
+      "v0",
+      "Write customers 101–150",
+      "File A"
+     ],
+     [
+      "v1",
+      "Append 151–200",
+      "File A + ==File B=="
+     ],
+     [
+      "v2",
+      "Delete 151–200 → min / max 101 / 150",
+      "File A – B ==tombstoned=="
+     ],
+     [
+      "–",
+      "VACUUM RETAIN 0 HOURS → history adds ==VACUUM START + VACUUM END==",
+      "==File B removed=="
+     ]
+    ],
+    "widths": [
+     0.8,
+     3.8,
+     2.2
+    ]
+   },
+   {
+    "t": "b",
+    "x": "`VERSION AS OF 2` → ==works== – needs only File A"
+   },
+   {
+    "t": "b",
+    "x": "`VERSION AS OF 1` → ==fails== – File B gone – version incomplete"
+   },
+   {
+    "t": "b",
+    "x": "`VERSION AS OF 0` → ==works== – File A still there"
+   },
+   {
+    "t": "p",
+    "x": "→ ==Run VACUUM carefully== when you may need to ==go back in time=="
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "**==VACUUM==** – ==physically removes tombstoned files=="
+   },
+   {
+    "t": "p",
+    "x": "1. ==Saves storage cost – does NOT make queries faster== – 2. ==Limits time travel== → ==run VACUUM carefully=="
+   }
+  ]
+ },
+ {
+  "id": "s32",
+  "header": "32. What is Z-order? How does it skip files?",
+  "kw_header": "Z-order",
+  "timestamp": "4:51:29",
+  "full": [
+   {
+    "t": "p",
+    "x": "Files on disk / cloud storage → must be ==transferred over the wire== into compute memory → ==costly=="
+   },
+   {
+    "t": "p",
+    "x": "Delta log keeps ==stats per file== – ==min, max, count== per column → decides which files to transfer"
+   },
+   {
+    "t": "p",
+    "x": "eg – query ==age between 5 and 10=="
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "File",
+      "Before – age min–max",
+      "Sent?",
+      "After Z-order – age min–max",
+      "Sent?"
+     ],
+     [
+      "1.parquet",
+      "4–12",
+      "==Yes==",
+      "4–10",
+      "==Yes=="
+     ],
+     [
+      "2.parquet",
+      "10–28",
+      "==Yes==",
+      "10–28",
+      "==Yes=="
+     ],
+     [
+      "3.parquet",
+      "6–14",
+      "==Yes==",
+      "29–50",
+      "==Skipped=="
+     ],
+     [
+      "4.parquet",
+      "4–60",
+      "==Yes==",
+      "51–60",
+      "==Skipped=="
+     ]
+    ],
+    "widths": [
+     1.1,
+     1.6,
+     0.9,
+     2.1,
+     1.1
+    ]
+   },
+   {
+    "t": "p",
+    "x": "Before – ==every file overlaps== query range → ==all 4 sent== – unavoidable with this layout"
+   },
+   {
+    "t": "p",
+    "x": "==Z-order = sort + repartition== by chosen column → ==minimal overlap== between files → ==collocates similar data== in same file → ==fewer files scanned + less data over wire=="
+   },
+   {
+    "t": "p",
+    "x": "Not always same file – age 10 sits in 1.parquet ==and== 2.parquet – Z-order also avoids ==1 file holding enormous data== – keeps files appropriately sized"
+   },
+   {
+    "t": "p",
+    "x": "**Multiple columns** – maps multi-dimensional values (eg product ID + quantity) to ==single dimension== via ==space filling curve== that ==preserves locality=="
+   },
+   {
+    "t": "b",
+    "x": "==Points close in 2D stay close in 1D== → stored near each other → same / nearby files"
+   },
+   {
+    "t": "b",
+    "x": "Speaker's simplification – pretend Z-order ==adds values== – product 10 + quantity 1 = 11, + 2 = 12 → 11 + 12 adjacent after mapping"
+   },
+   {
+    "t": "placeholder",
+    "what": "Z-order curve on product ID × quantity grid",
+    "timestamp": "5:02:03",
+    "search": "z-order curve space filling curve locality"
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "**Z-order** – ==sort + repartition – minimal overlap – collocates similar data – fewer files scanned=="
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "File",
+      "Before",
+      "Sent?",
+      "After Z-order",
+      "Sent?"
+     ],
+     [
+      "1.parquet",
+      "4–12",
+      "==Yes==",
+      "4–10",
+      "==Yes=="
+     ],
+     [
+      "2.parquet",
+      "10–28",
+      "==Yes==",
+      "10–28",
+      "==Yes=="
+     ],
+     [
+      "3.parquet",
+      "6–14",
+      "==Yes==",
+      "29–50",
+      "==Skipped=="
+     ],
+     [
+      "4.parquet",
+      "4–60",
+      "==Yes==",
+      "51–60",
+      "==Skipped=="
+     ]
+    ],
+    "widths": [
+     1.1,
+     1.6,
+     0.9,
+     2.1,
+     1.1
+    ]
+   },
+   {
+    "t": "p",
+    "x": "Multi-column → ==space filling curve – preserves locality=="
+   }
+  ]
+ },
+ {
+  "id": "s33",
+  "header": "33. Z-order lab – OPTIMIZE ZORDER BY + Hive-style partitions",
+  "kw_header": "Z-order lab",
+  "timestamp": "5:06:28",
+  "full": [
+   {
+    "t": "p",
+    "x": "Data – invoices unioned in loop to ==~20 million rows== → saveAsTable zorder_example_1"
+   },
+   {
+    "t": "code",
+    "x": "SELECT category, SUM(price * quantity) AS total_sales\nFROM delta_catalog.delta_db.zorder_example_1\nWHERE customer_id = 201\nGROUP BY category;",
+    "lang": "sql"
+   },
+   {
+    "t": "p",
+    "x": "Before – ==785 ms== – log shows ==255 files==, each customer ID ==min 201 + max 99,457== → filter on 201 ==scans all 255=="
+   },
+   {
+    "t": "code",
+    "x": "OPTIMIZE delta_catalog.delta_db.zorder_example_1 ZORDER BY (customer_id);",
+    "lang": "sql"
+   },
+   {
+    "t": "code",
+    "x": "from delta.tables import DeltaTable\n\ntable = DeltaTable.forName(spark, \"delta_catalog.delta_db.zorder_example_1\")\ntable.optimize().executeZOrderBy(\"customer_id\")",
+    "lang": "python"
+   },
+   {
+    "t": "p",
+    "x": "After – metrics ==2 files added, 256 removed== – file ranges customer ==201–48,632== + ==48,632–99,457=="
+   },
+   {
+    "t": "p",
+    "x": "Query ==144 ms== vs 785 ms = ≈ 5.5× faster (speaker – close to 6×) – now ==1 file scanned=="
+   },
+   {
+    "t": "p",
+    "x": "==Z-order + OPTIMIZE go hand in hand== – OPTIMIZE merges small files into large bins – Z-order ==collocates similar data during that merge=="
+   },
+   {
+    "t": "p",
+    "x": "**With Hive-style partitions** – common pattern – ==partition by invoice_date== + ==Z-order by customer_id within each date=="
+   },
+   {
+    "t": "code",
+    "x": "OPTIMIZE delta_catalog.delta_db.zorder_example_2\nWHERE invoice_date = '2025-05-04'\nZORDER BY (customer_id);",
+    "lang": "sql"
+   },
+   {
+    "t": "p",
+    "x": "Daily pipeline – ==parameterize date== – eg current day – 1 – optimize only newest partition"
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "`ZORDER BY (customer_id)` – ==Z-order + OPTIMIZE go hand in hand== – ==1 file scanned=="
+   },
+   {
+    "t": "p",
+    "x": "==Partition by invoice_date + Z-order by customer_id within each date=="
+   }
+  ]
+ },
+ {
+  "id": "s34",
+  "header": "34. What is liquid clustering? Why better than partitioning + Z-order?",
+  "kw_header": "Liquid clustering",
+  "timestamp": "5:19:13",
+  "full": [
+   {
+    "t": "p",
+    "x": "==Hive-style partitioning== – folder per partition value – ==Z-order== – collocates data → both speed up queries"
+   },
+   {
+    "t": "p",
+    "x": "Problem – ==not flexible== – partition / Z-order column ==decided up front=="
+   },
+   {
+    "t": "b",
+    "x": "eg – filters by ==country== today → layout optimized for country → months later filters by ==category== → layout ==no longer helps== → scan whole data → ==rewrite data== for new pattern"
+   },
+   {
+    "t": "p",
+    "x": "**==Liquid clustering==** – ==change clustering columns anytime== – ==incremental== – new columns decide layout ==going forward=="
+   },
+   {
+    "t": "p",
+    "x": "Maintains ==balanced layout== – ==uniform file size + appropriate number of files== – data ==collocated== (similar data in same file)"
+   },
+   {
+    "t": "p",
+    "x": "**Skew example** (Denny Lee's blog diagram – partitions by year, arrows = tasks – 1 task processes 1 partition):"
+   },
+   {
+    "t": "n",
+    "x": "Ideal – ==evenly sized partitions== → tasks finish ==about same time==",
+    "restart": true
+   },
+   {
+    "t": "n",
+    "x": "Real world – 2023 + 2022 ==much bigger==, 2020 + 2004 small → big tasks on ==critical path== → other cores ==idle== → ==underutilization=="
+   },
+   {
+    "t": "n",
+    "x": "Liquid clustering ==combines small partitions== (2019 + 2004, 2020 + 2021) ==and splits big ones== (2023 → 3 parts, 2022 → 2) → ==uniform tasks== → better utilization + reasonable job time"
+   },
+   {
+    "t": "placeholder",
+    "what": "Denny Lee blog diagram – skewed year partitions vs liquid-clustered evenly sized files",
+    "timestamp": "5:25:01",
+    "search": "Denny Lee liquid clustering skew partitions diagram"
+   },
+   {
+    "t": "p",
+    "x": "**Multiple columns** (year × customer) – sizes per combination small / medium / optimal / XL → ==merges small + medium into optimal files== → ==breaks XL into smaller== → all files appropriately sized"
+   },
+   {
+    "t": "list",
+    "style": "n",
+    "intro": "Benefits",
+    "mnemonic": "FSS",
+    "items": [
+     "**==Flexible==** – change cluster by columns anytime – no fixed partition / Z-order column",
+     "**==Small file problem avoided==** – merges small files + breaks large ones into appropriately sized files",
+     "**==Skew avoided==** – breaks big partitions → each task / core gets reasonable data"
+    ]
+   },
+   {
+    "t": "p",
+    "x": "Caveat – ==does not change shuffle behavior== – eg join key with ==1 million values== → same key to same partition → ==skew still happens== – liquid clustering fixes ==file / partition size skew== only"
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "**Hive-style partitioning + Z-order** – ==not flexible – decided up front=="
+   },
+   {
+    "t": "p",
+    "x": "**==Liquid clustering==** – ==change clustering columns anytime – balanced layout – uniform file size + appropriate number of files=="
+   },
+   {
+    "t": "list",
+    "style": "n",
+    "intro": "",
+    "mnemonic": "FSS",
+    "items": [
+     "**==Flexible==**",
+     "**==Small file problem avoided==**",
+     "**==Skew avoided==**"
+    ]
+   },
+   {
+    "t": "p",
+    "x": "==Does not change shuffle behavior=="
+   }
+  ]
+ },
+ {
+  "id": "s35",
+  "header": "35. Liquid clustering lab + how to choose clustering columns",
+  "kw_header": "Liquid clustering lab + choosing columns",
+  "timestamp": "5:33:00",
+  "full": [
+   {
+    "t": "p",
+    "x": "Table 1 – ==partition by invoice_date + Z-order by customer_id== – Table 2 – ==cluster by both columns== `CLUSTER BY (invoice_date, customer_id)` – same data, same row count"
+   },
+   {
+    "t": "p",
+    "x": "Rule – replacing partition + Z-order → ==use partition column + Z-order column as cluster keys=="
+   },
+   {
+    "t": "p",
+    "x": "Query – `WHERE customer_id = 201 AND invoice_date BETWEEN '2021-01-01' AND '2023-12-31'` → partition + Z-order ==254 ms== vs liquid clustering ==150 ms== – limited data → ==bigger gains expected at scale=="
+   },
+   {
+    "t": "p",
+    "x": "==Cannot combine== liquid clustering with ==Z-order or Hive-style partitioning== – liquid clustering ==alone decides data layout=="
+   },
+   {
+    "t": "p",
+    "x": "**Choosing columns**"
+   },
+   {
+    "t": "b",
+    "x": "==Most frequently used columns in query filters=="
+   },
+   {
+    "t": "b",
+    "x": "==2 highly correlated columns → keep 1== – eg product category always maps to same location → drop location"
+   },
+   {
+    "t": "list",
+    "style": "n",
+    "intro": "Converting existing table",
+    "mnemonic": "HZB G",
+    "items": [
+     "**==Hive-partitioned==** → ==partition column== as clustering key",
+     "**==Z-ordered==** → ==same Z-order column==",
+     "**==Both== partition + Z-order** → ==both columns== – eg invoice_date + category",
+     "**==Generated column==** reducing cardinality (timestamp → date) → cluster by ==original timestamp== – ==no generated column needed=="
+    ]
+   },
+   {
+    "t": "p",
+    "x": "Use when ==query patterns likely to change== – stay flexible – no lock-in to partition / Z-order column"
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "==Cannot combine – Z-order or Hive-style partitioning=="
+   },
+   {
+    "t": "p",
+    "x": "Columns – ==most frequently used columns in query filters – 2 highly correlated columns → keep 1=="
+   },
+   {
+    "t": "list",
+    "style": "n",
+    "intro": "",
+    "mnemonic": "HZB G",
+    "items": [
+     "**==Hive-partitioned==** → ==partition column==",
+     "**==Z-ordered==** → ==same Z-order column==",
+     "**==Both==** → ==both columns==",
+     "**==Generated column==** → ==original timestamp=="
+    ]
+   }
+  ]
+ },
+ {
+  "id": "s36",
+  "header": "36. Optimization techniques – side by side",
+  "kw_header": "Optimization summary",
+  "full": [
+   {
+    "t": "p",
+    "x": "Summary of sections 27–35 – no new content"
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "Technique",
+      "What it does",
+      "Faster queries?",
+      "Watch out"
+     ],
+     [
+      "OPTIMIZE",
+      "==Bin packing== – small files → ~1 GB files",
+      "==Yes== – fewer files",
+      "Old files tombstoned until VACUUM"
+     ],
+     [
+      "VACUUM",
+      "==Physically deletes tombstoned files==",
+      "==No== – storage only",
+      "==Limits time travel== – default 168 hours"
+     ],
+     [
+      "Z-order",
+      "==Sort + repartition== – collocates by column",
+      "==Yes== – skips files",
+      "Columns ==fixed up front== – run with OPTIMIZE"
+     ],
+     [
+      "Liquid clustering",
+      "==Balanced layout== – cluster keys",
+      "==Yes==",
+      "==Not with partitioning / Z-order== – keys changeable"
+     ]
+    ],
+    "widths": [
+     1.4,
+     2.1,
+     1.4,
+     1.9
+    ]
+   }
+  ],
+  "kw": [
+   {
+    "t": "table",
+    "rows": [
+     [
+      "Technique",
+      "What it does",
+      "Faster queries?",
+      "Watch out"
+     ],
+     [
+      "OPTIMIZE",
+      "==Bin packing==",
+      "==Yes==",
+      "Tombstoned until VACUUM"
+     ],
+     [
+      "VACUUM",
+      "==Physically deletes tombstoned files==",
+      "==No==",
+      "==Limits time travel=="
+     ],
+     [
+      "Z-order",
+      "==Sort + repartition==",
+      "==Yes==",
+      "==Fixed up front=="
+     ],
+     [
+      "Liquid clustering",
+      "==Balanced layout==",
+      "==Yes==",
+      "==Not with partitioning / Z-order=="
+     ]
+    ],
+    "widths": [
+     1.4,
+     2.1,
+     1.4,
+     1.9
+    ]
+   }
+  ],
+  "summary": true
+ }
+]

@@ -1,0 +1,544 @@
+[
+ {
+  "id": "s16",
+  "header": "16. What is schema evolution? Adding new columns",
+  "kw_header": "Schema evolution + new columns",
+  "timestamp": "2:16:09",
+  "full": [
+   {
+    "t": "p",
+    "x": "==Schema evolution== – ability to ==handle schema changes== ==without rewriting== table or underlying data"
+   },
+   {
+    "t": "b",
+    "x": "eg – ==new column== arrives → accommodate it"
+   },
+   {
+    "t": "b",
+    "x": "eg – order ID INT ==outgrows integer range== → upgrade to LONG / BIGINT"
+   },
+   {
+    "t": "list",
+    "style": "n",
+    "intro": "4 scenarios",
+    "mnemonic": "AWN C",
+    "items": [
+     "**==Adding new columns==** – manual + automatic",
+     "**==Widening data types==**",
+     "**==Nested structure evolution==**",
+     "**==Column position changes==**"
+    ]
+   },
+   {
+    "t": "p",
+    "x": "Lab table invoices_se – customers 1–5 – quantity left out on purpose"
+   },
+   {
+    "t": "p",
+    "x": "**Manual** – `ALTER TABLE ... ADD COLUMN quantity INT` → insert customers 6–10 with quantity → ==older rows NULL== for quantity"
+   },
+   {
+    "t": "p",
+    "x": "**Automatic** – ==set schema evolution property to true== → insert with ==extra column== payment_method (customers 11–15) → ==column added without ALTER== – populated only for 11–15"
+   },
+   {
+    "t": "note",
+    "x": "Property name shown on screen – not in transcript"
+   },
+   {
+    "t": "placeholder",
+    "what": "automatic schema evolution property set to true",
+    "timestamp": "2:20:49"
+   },
+   {
+    "t": "p",
+    "x": "Caution – sometimes ==don't want automatic== – random data can land in table"
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "**==Schema evolution==** – ==handle schema changes – without rewriting=="
+   },
+   {
+    "t": "list",
+    "style": "n",
+    "intro": "",
+    "mnemonic": "AWN C",
+    "items": [
+     "**==Adding new columns==**",
+     "**==Widening data types==**",
+     "**==Nested structure evolution==**",
+     "**==Column position changes==**"
+    ]
+   },
+   {
+    "t": "p",
+    "x": "Manual – ==older rows NULL== – automatic – ==column added without ALTER=="
+   }
+  ]
+ },
+ {
+  "id": "s17",
+  "header": "17. Type widening",
+  "kw_header": "Type widening",
+  "timestamp": "2:22:58",
+  "full": [
+   {
+    "t": "p",
+    "x": "==Type widening== – ==upgrade type to bigger type== – introduced in ==Delta 3.2=="
+   },
+   {
+    "t": "b",
+    "x": "==INT → BIGINT== – ==FLOAT → DOUBLE== – ==VARCHAR(n) → more characters=="
+   },
+   {
+    "t": "p",
+    "x": "Needs ==Delta ≥ 3.2== – Databricks Runtime (DBR) 14.3 = Delta 3.1.0 → ==won't work== – ==DBR 15.4 = Delta 3.2.0== → upgrade cluster"
+   },
+   {
+    "t": "p",
+    "x": "Enable type widening ==table property== first"
+   },
+   {
+    "t": "placeholder",
+    "what": "table property that enables type widening",
+    "timestamp": "2:25:29"
+   },
+   {
+    "t": "p",
+    "x": "Insert BIGINT value into INT customer ID – automatic schema evolution on → error ==failed to assign value BIGINT to type INT=="
+   },
+   {
+    "t": "p",
+    "x": "→ ==automatic schema evolution does not widen types== – change type ==manually=="
+   },
+   {
+    "t": "code",
+    "x": "ALTER TABLE delta_catalog.delta_db.invoices_se ALTER COLUMN customer_id TYPE BIGINT;",
+    "lang": "sql"
+   },
+   {
+    "t": "p",
+    "x": "`DESCRIBE TABLE` → customer_id now BIGINT → same insert ==succeeds=="
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "**==Type widening==** – ==INT → BIGINT – Delta 3.2== – ==automatic schema evolution does not widen types – manually== `ALTER COLUMN ... TYPE BIGINT`"
+   }
+  ]
+ },
+ {
+  "id": "s18",
+  "header": "18. Nested structure evolution",
+  "kw_header": "Nested structure evolution",
+  "timestamp": "2:28:59",
+  "full": [
+   {
+    "t": "p",
+    "x": "Add ==STRUCT column== – purchase details = mall pin code + store code"
+   },
+   {
+    "t": "code",
+    "x": "ALTER TABLE delta_catalog.delta_db.invoices_se\n  ADD COLUMN purchase_details STRUCT<mall_pin_code: INT, store_code: INT>;",
+    "lang": "sql"
+   },
+   {
+    "t": "p",
+    "x": "**==Widen nested field==** – `ALTER COLUMN purchase_details.mall_pin_code TYPE BIGINT` → big pin codes accepted"
+   },
+   {
+    "t": "p",
+    "x": "**==Add nested field==** – `ADD COLUMN purchase_details.store_location STRING` → ==older rows NULL== for new field – schema maintained"
+   },
+   {
+    "t": "p",
+    "x": "**==Automatic nested evolution==** – schema evolution property on – new key ==staff_id== inside struct – ==no ALTER needed=="
+   },
+   {
+    "t": "b",
+    "x": "Must use ==named_struct== – plain struct values map ==by position== to known keys – ==new key needs its name=="
+   },
+   {
+    "t": "b",
+    "x": "Result – staff_id filled for new row – ==NULL for all others=="
+   },
+   {
+    "t": "p",
+    "x": "Side note – row 17 inserted twice → accepted – ==no primary key constraint== → duplicates possible – avoid"
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "**Nested** – ==widen nested field – add nested field== – automatic – ==named_struct – new key needs its name=="
+   }
+  ]
+ },
+ {
+  "id": "s19",
+  "header": "19. Column position changes – manual vs automatic",
+  "kw_header": "Column position changes",
+  "timestamp": "2:37:05",
+  "full": [
+   {
+    "t": "p",
+    "x": "**Manual** – schema evolution property off – choose position:"
+   },
+   {
+    "t": "code",
+    "x": "ALTER TABLE delta_catalog.delta_db.invoices_se ADD COLUMNS (age INT FIRST);\n-- or\nALTER TABLE delta_catalog.delta_db.invoices_se ADD COLUMNS (age INT AFTER price);",
+    "lang": "sql"
+   },
+   {
+    "t": "p",
+    "x": "AFTER price → age lands after price → insert customers 50–55 → ==all columns populated correctly=="
+   },
+   {
+    "t": "p",
+    "x": "**Automatic** – property on – new column ==category== placed before purchase_details in source:"
+   },
+   {
+    "t": "b",
+    "x": "INSERT → error ==cannot resolve category due to data type mismatch – cannot cast STRING to STRUCT=="
+   },
+   {
+    "t": "b",
+    "x": "Why – INSERT ==by position== – extra column treated as ==last column== – last column in table = STRUCT → mismatch"
+   },
+   {
+    "t": "b",
+    "x": "MERGE `WHEN NOT MATCHED THEN INSERT *` → ==succeeds== – matches known columns ==by name== – category added as ==last column== – ==requested position not honored=="
+   },
+   {
+    "t": "p",
+    "x": "Caution – ==never want this in production== – random data can ==destroy table structure== – shown for completeness"
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "Manual – `ADD COLUMNS (age INT FIRST / AFTER price)`"
+   },
+   {
+    "t": "p",
+    "x": "Automatic – INSERT ==by position== → error – MERGE ==by name – requested position not honored== – ==never want this in production=="
+   }
+  ]
+ },
+ {
+  "id": "s20",
+  "header": "20. Schema evolution with Spark DataFrame",
+  "kw_header": "DataFrame mergeSchema",
+  "timestamp": "2:44:03",
+  "full": [
+   {
+    "t": "p",
+    "x": "Write customers 1–10 with 3 columns → append customers 11–25 with ==2 extra columns== (quantity, payment_method)"
+   },
+   {
+    "t": "code",
+    "x": "import pyspark.sql.functions as F\n\ndf = spark.read.parquet(\"<invoices parquet path>\")\ntarget = \"delta_catalog.delta_db.invoices_se_spark\"\n\n(df.filter(F.col(\"customer_id\").between(1, 10))\n   .select(\"customer_id\", \"price\", \"invoice_date\")\n   .write.saveAsTable(target))\n\n(df.filter(F.col(\"customer_id\").between(11, 25))\n   .select(\"customer_id\", \"price\", \"invoice_date\", \"quantity\", \"payment_method\")\n   .write.mode(\"append\")\n   .option(\"mergeSchema\", \"true\")\n   .saveAsTable(target))",
+    "lang": "python"
+   },
+   {
+    "t": "p",
+    "x": "Result – ==schema evolved== via ==mergeSchema = true== – customers 11–25 have quantity + payment method – ==1–10 NULL=="
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "**DataFrame** – `.option(\"mergeSchema\", \"true\")` → ==schema evolved=="
+   }
+  ]
+ },
+ {
+  "id": "s21",
+  "header": "21. How to convert parquet files to Delta?",
+  "kw_header": "Convert parquet to Delta",
+  "timestamp": "2:47:26",
+  "full": [
+   {
+    "t": "p",
+    "x": "Existing / input files usually ==not Delta== – convert to use Delta features"
+   },
+   {
+    "t": "p",
+    "x": "Plain parquet folder – snappy.parquet data – ==no _delta_log folder== → ==not Delta table yet=="
+   },
+   {
+    "t": "p",
+    "x": "**Method 1 – SQL**"
+   },
+   {
+    "t": "code",
+    "x": "CONVERT TO DELTA parquet.`abfss://lab-data@<storage-account>.dfs.core.windows.net/v1`;",
+    "lang": "sql"
+   },
+   {
+    "t": "p",
+    "x": "→ ==_delta_log created== – JSON holds ==add== registering existing parquet file"
+   },
+   {
+    "t": "p",
+    "x": "**Method 2 – DeltaTable API**"
+   },
+   {
+    "t": "code",
+    "x": "from delta.tables import DeltaTable\n\nDeltaTable.convertToDelta(spark, \"parquet.`abfss://lab-data@<storage-account>.dfs.core.windows.net/v2`\")",
+    "lang": "python"
+   },
+   {
+    "t": "p",
+    "x": "**CSV / JSON / other** – ==read into DataFrame== → ==write as Delta=="
+   },
+   {
+    "t": "code",
+    "x": "df = spark.read.csv(\"<csv path>\")\ndf.write.mode(\"overwrite\").format(\"delta\").save(\"<target path>\")",
+    "lang": "python"
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "**Convert** – `CONVERT TO DELTA` / `DeltaTable.convertToDelta` → ==_delta_log created== – CSV / JSON ==read into DataFrame → write as Delta=="
+   }
+  ]
+ },
+ {
+  "id": "s22",
+  "header": "22. Managed vs external tables",
+  "kw_header": "Managed vs external",
+  "timestamp": "2:52:02",
+  "full": [
+   {
+    "t": "p",
+    "x": "==Managed table== – ==data + metadata managed== by Delta Lake / UC – stored in UC ==metastore container== = ==managed location=="
+   },
+   {
+    "t": "p",
+    "x": "==External table== – ==data in user-specified location== (S3 bucket, ADLS Gen 2 container, Google Cloud Storage) – ==metadata in UC metastore=="
+   },
+   {
+    "t": "p",
+    "x": "Check – Catalog → table → Details → ==storage location=="
+   },
+   {
+    "t": "code",
+    "x": "CREATE OR REPLACE TABLE delta_catalog.delta_db.invoices_ext\nUSING DELTA\nLOCATION 'abfss://lab-data@<storage-account>.dfs.core.windows.net/invoices_ext'\nAS SELECT * FROM parquet.`<parquet file path>`;",
+    "lang": "sql"
+   },
+   {
+    "t": "list",
+    "style": "n",
+    "intro": "Differences",
+    "mnemonic": "LDF",
+    "items": [
+     "**==Location==** – managed ==metastore container== – external ==location you specify==",
+     "**==DROP TABLE==** – managed ==data deleted== – external ==data stays== in your location",
+     "**==Format==** – managed ==Delta only== – external ==CSV, JSON, parquet or Delta== – follows USING"
+    ]
+   },
+   {
+    "t": "p",
+    "x": "Caveat – managed data may ==not vanish immediately== after DROP – ==default retention period== – speaker – sometimes 30 days"
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "",
+      "Managed",
+      "External"
+     ],
+     [
+      "Data",
+      "==Metastore container==",
+      "==User-specified location=="
+     ],
+     [
+      "Metadata",
+      "UC metastore",
+      "UC metastore"
+     ],
+     [
+      "DROP TABLE",
+      "==Data deleted== (after retention)",
+      "==Data stays=="
+     ],
+     [
+      "Format",
+      "==Delta only==",
+      "==Any== – CSV, JSON, parquet, Delta"
+     ]
+    ],
+    "widths": [
+     1.5,
+     2.6,
+     2.7
+    ]
+   }
+  ],
+  "kw": [
+   {
+    "t": "list",
+    "style": "n",
+    "intro": "",
+    "mnemonic": "LDF",
+    "items": [
+     "**==Location==** – ==metastore container== vs ==location you specify==",
+     "**==DROP TABLE==** – ==data deleted== vs ==data stays==",
+     "**==Format==** – ==Delta only== vs ==CSV, JSON, parquet or Delta=="
+    ]
+   }
+  ]
+ },
+ {
+  "id": "s23",
+  "header": "23. What problem do deletion vectors solve? Copy on write vs merge on read",
+  "kw_header": "DV – CoW vs MoR",
+  "timestamp": "2:57:46",
+  "full": [
+   {
+    "t": "p",
+    "x": "Delta stores data in parquet – ==parquet immutable== – update / delete = ==read file → apply change → write file back=="
+   },
+   {
+    "t": "p",
+    "x": "==Rewrite costly== – eg 10 million rows – delete couple rows → ==read + rewrite whole file=="
+   },
+   {
+    "t": "p",
+    "x": "**==Copy on write (CoW)==** – ==every change → new file== – Delta uses CoW ==when DVs disabled=="
+   },
+   {
+    "t": "b",
+    "x": "eg – 1.parquet 1,000 rows – delete rows 1 + 6 → rewrite whole file without them → ==2.parquet== = latest version"
+   },
+   {
+    "t": "p",
+    "x": "**==Merge on read (MoR)==** – ==original parquet untouched== – changes recorded in ==separate DV file== – Delta uses MoR ==when DVs enabled=="
+   },
+   {
+    "t": "b",
+    "x": "Same delete – row 1 + row 6 ==recorded in DV== – 1.parquet unchanged"
+   },
+   {
+    "t": "b",
+    "x": "Read – each row ==checked against DV== – present → ==soft delete== → ==skipped== from output"
+   },
+   {
+    "t": "b",
+    "x": "Final state – ==1.parquet untouched + small DV bitmap file=="
+   },
+   {
+    "t": "p",
+    "x": "DVs bring ==MoR to Delta== → faster ==deletes, updates (= delete + insert), merges=="
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "**==CoW==** – ==every change → new file – when DVs disabled=="
+   },
+   {
+    "t": "p",
+    "x": "**==MoR==** – ==original parquet untouched – separate DV file – when DVs enabled – soft delete=="
+   }
+  ]
+ },
+ {
+  "id": "s24",
+  "header": "24. Deletion vectors lab – operation metrics, OPTIMIZE, trade-offs",
+  "kw_header": "DV lab + trade-offs",
+  "timestamp": "3:05:47",
+  "full": [
+   {
+    "t": "code",
+    "x": "CREATE OR REPLACE TABLE delta_catalog.delta_db.invoices_dv_cow\nTBLPROPERTIES ('delta.enableDeletionVectors' = false)\nAS SELECT * FROM parquet.`<parquet file path>`;\n\nDESCRIBE EXTENDED delta_catalog.delta_db.invoices_dv_cow;",
+    "lang": "sql"
+   },
+   {
+    "t": "p",
+    "x": "`DESCRIBE EXTENDED` → managed – DVs ==not enabled== – `DESCRIBE HISTORY` → ==operation metrics== per version"
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "Operation",
+      "CoW – DVs off",
+      "MoR – DVs on"
+     ],
+     [
+      "Update 1 row (age 55, customer 105)",
+      "==Removed files 1== – ==copied rows 99== – added files 1 – file size about same",
+      "==Removed files 0== – copied rows 0 – ==old DV removed + new DV added== – ==1 new parquet== for updated row"
+     ],
+     [
+      "Delete 1 row (customer 102)",
+      "Removed files 1 – ==copied rows 99== – deleted rows 1 – new file slightly smaller",
+      "==Removed files 0, removed bytes 0, copied rows 0== – ==DV added== – deleted rows 1"
+     ],
+     [
+      "Storage after",
+      "==New rewritten file== each change",
+      "==Original file + DV files=="
+     ]
+    ],
+    "widths": [
+     1.9,
+     2.45,
+     2.45
+    ]
+   },
+   {
+    "t": "p",
+    "x": "Many deletes / updates / merges → ==many small files + obsolete DVs== – clean up:"
+   },
+   {
+    "t": "n",
+    "x": "**==OPTIMIZE==** – ==new version== – applies DVs → writes ==1 fresh parquet file== with latest state",
+    "restart": true
+   },
+   {
+    "t": "n",
+    "x": "**==VACUUM==** – ==removes old history files== – keeps only latest file"
+   },
+   {
+    "t": "code",
+    "x": "OPTIMIZE delta_catalog.delta_db.invoices_dv_mor;\n\nSET spark.databricks.delta.retentionDurationCheck.enabled = false;\nVACUUM delta_catalog.delta_db.invoices_dv_mor RETAIN 0 HOURS;",
+    "lang": "sql"
+   },
+   {
+    "t": "p",
+    "x": "**Trade-offs** – ==neither paradigm = silver bullet=="
+   },
+   {
+    "t": "b",
+    "x": "==CoW → read-heavy, few writes== – high writes → rewrites whole file again + again = costly"
+   },
+   {
+    "t": "b",
+    "x": "==MoR → frequent updates== – records change in DV – ==no full rewrite== → ==lower write latency=="
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "Metrics – CoW ==removed files 1 – copied rows 99== vs MoR ==removed files 0 – DV added=="
+   },
+   {
+    "t": "p",
+    "x": "==OPTIMIZE – 1 fresh parquet file== → ==VACUUM – removes old history files=="
+   },
+   {
+    "t": "p",
+    "x": "==Neither paradigm = silver bullet== – ==CoW → read-heavy, few writes== – ==MoR → frequent updates – lower write latency=="
+   }
+  ]
+ }
+]

@@ -1,0 +1,497 @@
+[
+ {
+  "id": "s25",
+  "header": "25. Cloning – shallow clone concept + lab",
+  "kw_header": "Shallow clone",
+  "timestamp": "3:22:06",
+  "full": [
+   {
+    "t": "p",
+    "x": "==Clone== – ==snapshot== of Delta table at ==specific point in time== – 2 types – ==shallow + deep=="
+   },
+   {
+    "t": "p",
+    "x": "**==Shallow clone==** – snapshot of ==metadata only== – ==does not copy data files== – ==references== source data files"
+   },
+   {
+    "t": "b",
+    "x": "→ ==super fast, computationally cheap, little storage=="
+   },
+   {
+    "t": "b",
+    "x": "Metadata – not 1:1 copy of source JSONs – source log ==condensed into 0.checkpoint.parquet== + ==latest state computed into 0.json=="
+   },
+   {
+    "t": "b",
+    "x": "Target ==starts fresh at version 0=="
+   },
+   {
+    "t": "img",
+    "path": "img/clone.png",
+    "alt": "Shallow clone references source parquet files; deep clone copies them; both condense log into 0.checkpoint.parquet + 0.json",
+    "caption": "Drawn from source – shallow vs deep clone",
+    "width_in": 3.4,
+    "timestamp": "3:23:12"
+   },
+   {
+    "t": "p",
+    "x": "Lab source invoices_c1_100 – CTAS customers 1–100 → delete 15–20 → update customer 3 → insert customer 1099 → 4 versions"
+   },
+   {
+    "t": "code",
+    "x": "CREATE OR REPLACE TABLE delta_catalog.delta_db.invoices_c1_100_shallow_clone\nSHALLOW CLONE delta_catalog.delta_db.invoices_c1_100;",
+    "lang": "sql"
+   },
+   {
+    "t": "p",
+    "x": "Clone folder – ==only _delta_log== – 0.checkpoint.parquet + 0.json – ==no data files== (referenced)"
+   },
+   {
+    "t": "p",
+    "x": "`DESCRIBE HISTORY` clone → 1 row = ==CLONE== – parameters – source table – ==source version 3== – ==isShallow true=="
+   },
+   {
+    "t": "p",
+    "x": "**Independence after clone point**:"
+   },
+   {
+    "t": "b",
+    "x": "Update source customer 5 quantity → 10 – ==clone still shows 1=="
+   },
+   {
+    "t": "b",
+    "x": "Delete customer 99 in clone – ==source still has row== – source history ==no trace== of delete"
+   },
+   {
+    "t": "b",
+    "x": "Clone ==refers to source data only up to clone point== – after that ==own versions, own history, own data files=="
+   },
+   {
+    "t": "p",
+    "x": "**Clone old version** – `SHALLOW CLONE <source> VERSION AS OF 0` (or TIMESTAMP AS OF) → clone of v0 still has customers 15–20 – source latest does not"
+   },
+   {
+    "t": "p",
+    "x": "**Time travel limit** – clone history starts at v0 from source's latest state → ==cannot time travel into source's older versions through clone=="
+   },
+   {
+    "t": "p",
+    "x": "**VACUUM on source with shallow clones**:"
+   },
+   {
+    "t": "n",
+    "x": "Delete customer 1099 in source → its parquet file ==orphaned in source==",
+    "restart": true
+   },
+   {
+    "t": "n",
+    "x": "`VACUUM ... RETAIN 0 HOURS` (retention check disabled) → DV cleared – ==parquet file NOT deleted=="
+   },
+   {
+    "t": "n",
+    "x": "Why – ==shallow clones still reference== that row's file"
+   },
+   {
+    "t": "n",
+    "x": "Delete 1099 from ==every shallow clone== → no references left → VACUUM again → ==file gone=="
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "**==Shallow clone==** – ==metadata only – references== – ==super fast – little storage – starts fresh at version 0=="
+   },
+   {
+    "t": "img",
+    "path": "img/clone.png",
+    "alt": "Shallow vs deep clone diagram",
+    "caption": "References vs copies",
+    "width_in": 2.8,
+    "timestamp": "3:23:12"
+   },
+   {
+    "t": "p",
+    "x": "After clone – ==own versions, own history== – ==cannot time travel into source's older versions through clone=="
+   },
+   {
+    "t": "p",
+    "x": "Source VACUUM – ==shallow clones still reference== → ==parquet file NOT deleted=="
+   }
+  ]
+ },
+ {
+  "id": "s26",
+  "header": "26. Deep clone – lab, CTAS vs deep clone, incremental sync",
+  "kw_header": "Deep clone",
+  "timestamp": "3:25:27",
+  "full": [
+   {
+    "t": "p",
+    "x": "**==Deep clone==** – ==independent copy of metadata + data files== – takes longer – ==more storage== – result ==completely self-contained=="
+   },
+   {
+    "t": "b",
+    "x": "Metadata – same as shallow – 0.checkpoint.parquet + 0.json → ==starts at version 0=="
+   },
+   {
+    "t": "b",
+    "x": "Data files – ==exact 1:1 copy== of source files"
+   },
+   {
+    "t": "code",
+    "x": "CREATE OR REPLACE TABLE delta_catalog.delta_db.invoices_c1_100_dcl\nDEEP CLONE delta_catalog.delta_db.invoices_c1_100;",
+    "lang": "sql"
+   },
+   {
+    "t": "p",
+    "x": "Lab – history 1 row ==CLONE== – source version 13 – clone folder = ==3 parquet + 1 DV with same names as source== + 0.checkpoint.parquet + 0.json"
+   },
+   {
+    "t": "p",
+    "x": "Update customer 4 quantity → 10 in deep clone → ==source still 5== – vice versa too"
+   },
+   {
+    "t": "p",
+    "x": "VACUUM – ==fully independent== – ==no references== between deep clone + source – unlike shallow"
+   },
+   {
+    "t": "p",
+    "x": "**CTAS vs deep clone** – `SELECT *` output ==looks identical== – difference:"
+   },
+   {
+    "t": "b",
+    "x": "CTAS – table built from ==query output rows only== → ==properties lost== – partitioning, constraints"
+   },
+   {
+    "t": "b",
+    "x": "Deep clone – copies ==metadata + data + table properties== – ==no need to respecify== partitioning, constraints"
+   },
+   {
+    "t": "p",
+    "x": "**==Incremental==** – eg ==disaster recovery replica== – deep clone source once → source gets update + delete → ==deep clone again== → ==copies only incremental changes== – not whole table → ==robust + performant=="
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "",
+      "Shallow clone",
+      "Deep clone",
+      "CTAS"
+     ],
+     [
+      "Data files",
+      "==Referenced==",
+      "==Copied 1:1==",
+      "New files from query"
+     ],
+     [
+      "Speed / storage",
+      "==Fast, little storage==",
+      "==Slower, more storage==",
+      "Full write"
+     ],
+     [
+      "Table properties",
+      "Cloned metadata",
+      "==Kept==",
+      "==Lost=="
+     ],
+     [
+      "Source VACUUM",
+      "==Blocked by references==",
+      "==Independent==",
+      "Independent"
+     ],
+     [
+      "Re-run",
+      "Fresh snapshot",
+      "==Incremental sync==",
+      "Full rewrite"
+     ]
+    ],
+    "widths": [
+     1.5,
+     1.8,
+     1.8,
+     1.7
+    ]
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "**==Deep clone==** – ==independent copy of metadata + data files – more storage – completely self-contained=="
+   },
+   {
+    "t": "p",
+    "x": "CTAS – ==properties lost== – deep clone ==incremental – copies only incremental changes=="
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "",
+      "Shallow clone",
+      "Deep clone",
+      "CTAS"
+     ],
+     [
+      "Data files",
+      "==Referenced==",
+      "==Copied 1:1==",
+      "New files"
+     ],
+     [
+      "Table properties",
+      "Cloned metadata",
+      "==Kept==",
+      "==Lost=="
+     ],
+     [
+      "Source VACUUM",
+      "==Blocked by references==",
+      "==Independent==",
+      "Independent"
+     ]
+    ],
+    "widths": [
+     1.5,
+     1.8,
+     1.8,
+     1.7
+    ]
+   }
+  ]
+ },
+ {
+  "id": "s27",
+  "header": "27. What is small file problem? How does OPTIMIZE bin packing fix it?",
+  "kw_header": "Small file problem + bin packing",
+  "timestamp": "3:57:44",
+  "full": [
+   {
+    "t": "p",
+    "x": "Small file problem – ==silently kills Spark performance=="
+   },
+   {
+    "t": "p",
+    "x": "Analogy – ==300-page novel saved as 300 single-page PDFs== → for each – ==find, open, read, close== → most time on overhead, not reading"
+   },
+   {
+    "t": "p",
+    "x": "Table data ==scattered over thousands of small files== → thousands of ==open, close, metadata lookup== operations → ==wasted compute + poor IO=="
+   },
+   {
+    "t": "p",
+    "x": "Fix – ==OPTIMIZE== – built-in – ==compacts small files into larger, appropriately sized files== – uses ==bin packing algorithm=="
+   },
+   {
+    "t": "list",
+    "style": "n",
+    "intro": "Bin packing",
+    "mnemonic": "CSP N",
+    "items": [
+     "**==Collect==** all file sizes",
+     "**==Sort==** ==high to low==",
+     "**==Place==** each file in ==first bin with room== – bin = 1 large output file",
+     "**==New bin==** when file fits ==no existing bin=="
+    ]
+   },
+   {
+    "t": "p",
+    "x": "==Default target bin = 1 GB== – chosen after ==years of testing== on Spark workloads – ==don't change without compelling reason== – property `spark.databricks.delta.optimize.maxFileSize`"
+   },
+   {
+    "t": "p",
+    "x": "Speaker's example – files sorted 320 MB → 80 MB – bin 1,000 MB:"
+   },
+   {
+    "t": "table",
+    "rows": [
+     [
+      "Bin",
+      "Files placed (MB)",
+      "Total"
+     ],
+     [
+      "1",
+      "320, 310, 280, ==80 (last file – fits 90 MB gap)==",
+      "990 MB"
+     ],
+     [
+      "2",
+      "270, 220, 190, 180, 130",
+      "990 MB"
+     ],
+     [
+      "3",
+      "160, 150, + 1 file (size not stated)",
+      "–"
+     ]
+    ],
+    "widths": [
+     0.6,
+     4.2,
+     2.0
+    ]
+   },
+   {
+    "t": "placeholder",
+    "what": "bin packing visualization – sorted parquet files filling 3 bins",
+    "timestamp": "4:03:36"
+   },
+   {
+    "t": "p",
+    "x": "Result – many files → ==3 bins near 1 GB== – like reading ==4–5 PDFs instead of 300=="
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "**Small file problem** – ==300-page novel saved as 300 single-page PDFs== → ==wasted compute + poor IO=="
+   },
+   {
+    "t": "p",
+    "x": "**==OPTIMIZE==** – ==bin packing algorithm=="
+   },
+   {
+    "t": "list",
+    "style": "n",
+    "intro": "",
+    "mnemonic": "CSP N",
+    "items": [
+     "**==Collect==**",
+     "**==Sort==** – ==high to low==",
+     "**==Place==** – ==first bin with room==",
+     "**==New bin==**"
+    ]
+   },
+   {
+    "t": "p",
+    "x": "==Default target bin = 1 GB – don't change without compelling reason=="
+   }
+  ]
+ },
+ {
+  "id": "s28",
+  "header": "28. OPTIMIZE + VACUUM lab – compaction, tombstones, predicates",
+  "kw_header": "OPTIMIZE + VACUUM lab",
+  "timestamp": "4:07:09",
+  "full": [
+   {
+    "t": "p",
+    "x": "Mimic small files – ==repartition(5)== + partition by category (8 distinct) → ==5 files per category partition=="
+   },
+   {
+    "t": "code",
+    "x": "import pyspark.sql.functions as F\nfrom delta.tables import DeltaTable\n\ndf = spark.read.parquet(\"<invoices parquet path>\")\n(df.repartition(5)\n   .write.mode(\"overwrite\")\n   .partitionBy(\"category\")\n   .saveAsTable(\"delta_catalog.delta_db.optimize_example_1\"))\n\n# query before: category = 'clothing' -> 2.3 s\ntable = DeltaTable.forName(spark, \"delta_catalog.delta_db.optimize_example_1\")\ntable.optimize().executeCompaction()",
+    "lang": "python"
+   },
+   {
+    "t": "p",
+    "x": "After OPTIMIZE – each partition – ==1 new larger file== + ==5 old files still there== = ==tombstoned== = ==marked for soft delete=="
+   },
+   {
+    "t": "p",
+    "x": "Delta log for clothing – ==5 remove + 1 add=="
+   },
+   {
+    "t": "p",
+    "x": "**==VACUUM==** – ==removes tombstoned files=="
+   },
+   {
+    "t": "b",
+    "x": "==Default retention 168 hours== – files tombstoned within last 168 hours ==kept=="
+   },
+   {
+    "t": "b",
+    "x": "`table.vacuum(0)` → ==warning== about low retention – shows check to disable"
+   },
+   {
+    "t": "b",
+    "x": "Disable `spark.databricks.delta.retentionDurationCheck.enabled` ==only if certain no operations running== on table – ==unsure → keep ≥ 168 hours=="
+   },
+   {
+    "t": "p",
+    "x": "After OPTIMIZE + VACUUM – ==1 file per partition== – same query ==1.4 s vs 2.3 s== – small data → small gain – ==bigger gains on larger data=="
+   },
+   {
+    "t": "p",
+    "x": "**==OPTIMIZE with predicate==** – incremental data, eg ==1 partition per day== → optimize ==only new partition==, not full table"
+   },
+   {
+    "t": "code",
+    "x": "table.optimize().where(\"category = 'fruits'\").executeCompaction()",
+    "lang": "python"
+   },
+   {
+    "t": "code",
+    "x": "OPTIMIZE delta_catalog.delta_db.optimize_example_1 WHERE category = 'fruits';\nVACUUM delta_catalog.delta_db.optimize_example_1 RETAIN 0 HOURS;",
+    "lang": "sql"
+   },
+   {
+    "t": "note",
+    "x": "Lab data – clothing rows relabelled as fruits to simulate new partition"
+   }
+  ],
+  "kw": [
+   {
+    "t": "p",
+    "x": "OPTIMIZE → old files ==tombstoned== – **==VACUUM==** – ==removes tombstoned files – default retention 168 hours – unsure → keep ≥ 168 hours=="
+   },
+   {
+    "t": "p",
+    "x": "==OPTIMIZE with predicate – only new partition=="
+   }
+  ]
+ },
+ {
+  "id": "s29",
+  "header": "29. Root causes of small file problem",
+  "kw_header": "Small file root causes",
+  "timestamp": "4:21:22",
+  "full": [
+   {
+    "t": "p",
+    "x": "Know root cause → ==fix at source=="
+   },
+   {
+    "t": "list",
+    "style": "n",
+    "intro": "3 root causes",
+    "mnemonic": "RHF",
+    "items": [
+     "**==Repartition to very large number==** – eg ==10 GB into 10,000 parts → 1 MB each==",
+     "**==High cardinality partition column==** – many distinct values – eg 500 MB retail data partitioned by category with ==thousands of distinct values== → many small files",
+     "**==Frequent updates==** – eg data ==every 5 minutes== → each write = small files"
+    ]
+   },
+   {
+    "t": "p",
+    "x": "1 + 2 = ==technical== – change repartition number / partition column"
+   },
+   {
+    "t": "p",
+    "x": "3 = ==business problem== – business needs data instantly – fix – ==run OPTIMIZE every few hours or daily== → small files combined into larger files"
+   }
+  ],
+  "kw": [
+   {
+    "t": "list",
+    "style": "n",
+    "intro": "",
+    "mnemonic": "RHF",
+    "items": [
+     "**==Repartition to very large number==**",
+     "**==High cardinality partition column==**",
+     "**==Frequent updates==**"
+    ]
+   },
+   {
+    "t": "p",
+    "x": "Frequent updates = ==business problem – run OPTIMIZE every few hours or daily=="
+   }
+  ]
+ }
+]

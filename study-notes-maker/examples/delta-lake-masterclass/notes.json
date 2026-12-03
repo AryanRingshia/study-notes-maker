@@ -1,0 +1,52 @@
+{
+  "topic": "Delta_Lake_Masterclass",
+  "source": {
+    "type": "youtube",
+    "title": "Delta Lake Masterclass | Azure Databricks | PySpark | From Zero-To-Expert",
+    "author": "Afaque Ahmad",
+    "date": "",
+    "length": "5:44:55",
+    "url": "https://youtu.be/8IjCyvyAPpM"
+  },
+  "abbreviations": [
+    {
+      "short": "OCC",
+      "long": "optimistic concurrency control"
+    },
+    {
+      "short": "UC",
+      "long": "Unity Catalog"
+    },
+    {
+      "short": "CTAS",
+      "long": "create table as select"
+    },
+    {
+      "short": "DV",
+      "long": "deletion vector"
+    },
+    {
+      "short": "PCC",
+      "long": "pessimistic concurrency control"
+    },
+    {
+      "short": "DBR",
+      "long": "Databricks Runtime"
+    },
+    {
+      "short": "CoW",
+      "long": "copy on write"
+    },
+    {
+      "short": "MoR",
+      "long": "merge on read"
+    }
+  ],
+  "section_files": [
+    "sections/01.json",
+    "sections/02.json",
+    "sections/03.json",
+    "sections/04.json",
+    "sections/05.json"
+  ]
+}
