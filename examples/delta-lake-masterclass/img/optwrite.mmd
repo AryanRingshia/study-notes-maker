@@ -1,0 +1,14 @@
+flowchart LR
+  subgraph OW["Optimize write"]
+    direction TB
+    X1["Executor 1"] --> SH["shuffle"]
+    X2["Executor 2"] --> SH
+    X3["Executor 3"] --> SH
+    SH --> W["single write<br/>appropriately sized file"]
+  end
+  subgraph TRAD["Traditional write"]
+    direction TB
+    E1["Executor 1"] --> F1["small 1.parquet"]
+    E2["Executor 2"] --> F2["small 2.parquet"]
+    E3["Executor 3"] --> F3["small 3.parquet"]
+  end
