@@ -1,0 +1,23 @@
+# Work folders and scratch output
+work/
+out/
+*.pdf
+!docs/*.pdf
+
+# Transcripts you downloaded (keep them out of the repo)
+transcripts/
+*.vtt
+*.srt
+
+# Python / Node
+__pycache__/
+*.pyc
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Packaged skill (attach to a GitHub Release instead)
+*.skill
+dist/
