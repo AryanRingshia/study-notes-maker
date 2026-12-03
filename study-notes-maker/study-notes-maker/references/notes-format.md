@@ -1,6 +1,6 @@
 # notes.json format
 
-One JSON file drives both documents. `scripts/build_notes.js` renders it and `scripts/qa_check.py` checks it.
+One JSON file drives both documents. `scripts/build_notes.py` (or `scripts/build_notes.js`) renders it and `scripts/qa_check.py` checks it.
 
 ## Top level
 
