@@ -1,6 +1,0 @@
-flowchart TB
-  J["0.json … 35.json<br/>compacted JSON every 6 commits"] -->|condensed| CP["checkpoint.parquet<br/>commits 0–35"]
-  J2["36.json, 37.json<br/>commits after checkpoint"]
-  CP -->|1. read latest checkpoint| R["Reader"]
-  J2 -->|2. apply only later JSON| R
-  R --> S["3. Latest state"]

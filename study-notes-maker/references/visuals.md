@@ -56,7 +56,7 @@ An image search tool that only displays results in the chat does not give a file
 
 ## Placeholders
 
-A `placeholder` block marks a visual that should exist but could not be fetched. The builder renders a highlighted line:
+A `placeholder` block marks a visual that should exist but could not be fetched. The builder renders a shaded line:
 
 `[Visual – transaction log folder with JSON commit files – 14:20 ▶ link]`
 

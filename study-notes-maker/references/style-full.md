@@ -9,7 +9,7 @@ Full Notes are read aloud to learn a topic. Every rule here serves one test: **c
 2. Section structure
 3. Lists and mnemonics
 4. Tables, formulas, code
-5. Highlighting
+5. Cue words
 6. Worked examples
 
 ---
@@ -95,7 +95,7 @@ Every list of **3 or more items** that the user would have to recall gets a mnem
 - Bold, at the end of the line that introduces the list: `Phases – **PIE CC**`, `5 stages – **FSNPA**`.
 - Put it in the list block's `mnemonic` field, not inside the intro text. The builder renders it and the QA check verifies the letters.
 
-The first letter is taken from the item's term (the first bold or highlighted span, or the text before the first ` – `). Write items so the term comes first.
+The first letter is taken from the item's term (the first bold or cue-marked span, or the text before the first ` – `). Write items so the term comes first.
 
 Skip the mnemonic for lists nobody needs to recall in order, such as a list of example companies.
 
@@ -103,7 +103,7 @@ Skip the mnemonic for lists nobody needs to recall in order, such as a list of e
 
 ## 4. Tables, formulas, code
 
-**Comparison table** for any X vs Y. The first column is the dimension, then 1 column per option. Cells hold short phrases with highlights on the deciding words. Bold header row.
+**Comparison table** for any X vs Y. The first column is the dimension, then 1 column per option. Cells hold short phrases with the deciding words marked as cues. Bold header row.
 
 | | Q-Learning | SARSA |
 |---|---|---|
@@ -116,20 +116,22 @@ Skip the mnemonic for lists nobody needs to recall in order, such as a list of e
 
 ---
 
-## 5. Highlighting
+## 5. Cue words
 
-Yellow (`==…==`) marks the **cue words that trigger the answer** on the next pass:
+**Full has no yellow highlights.** It stays clean so it reads smoothly aloud. Cue words are still marked with `==…==` in `notes.json`: the builder shows them as plain text in Full and in yellow in KW.
+
+Mark the **cue words that trigger the answer** on the next pass:
 
 - Key nouns, defining verbs, qualifiers, the deciding number.
 - Short phrases. Never whole sentences in Full.
-- Highlight what matters, not a quota. A definition-heavy topic carries more cues, a narrative example fewer.
-- KW is built from highlighted phrases, so ask of each one: "if I saw only this, could I say the line?"
+- Mark what matters, not a quota. A definition-heavy topic carries more cues, a narrative example fewer.
+- KW is built from the marked phrases, so ask of each one: "if I saw only this, could I say the line?"
 
 ---
 
 ## 6. Worked examples
 
-Built-in examples, taken from the skill author's own exam notes. Match this density and voice unless the user's style profile says otherwise.
+Built-in examples, taken from the skill author's own exam notes. Match this density and voice unless the user's style profile says otherwise. The `==…==` marks are cue marks: in the Full document they appear as plain text.
 
 **Definition-led section**
 

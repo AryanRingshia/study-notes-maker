@@ -21,13 +21,13 @@ Test for each cue: **if this were missing, would the core answer fall apart when
 
 **Same skeleton.** Same sections, same order, same mnemonics, same abbreviations as Full. A section header becomes the bare topic (drop "Explain", "What is", "Describe"): `1. Define project. Explain need for PM` → `Project + need for PM`. Put it in `kw_header`.
 
-**Dash chain.** Bold term, then highlighted cues from Full joined by ` – `. Several Full lines collapse into 1 KW line. Keep the order the lines had in Full, because that order is the order of the spoken answer.
+**Dash chain.** Bold term, then the cues marked in Full joined by ` – `. Several Full lines collapse into 1 KW line. Keep the order the lines had in Full, because that order is the order of the spoken answer.
 
 **Lists.**
 - Mnemonic list: keep the mnemonic (identical string) and the items, each cut to **term + 1–3 cues**.
 - Short unordered list: 1 line with ` / ` between items: `==Episodic== / ==continuous==`.
 
-**Tables.** Keep them, with each cell cut to its highlighted cue.
+**Tables.** Keep them, with each cell cut to its marked cue.
 
 **Examples.** Reduce to their name: `eg – used car`.
 
@@ -37,7 +37,7 @@ Test for each cue: **if this were missing, would the core answer fall apart when
 
 **Readable cues.** KW reads like a student's margin notes: real words and short phrases you can say aloud, not codes or abbreviations invented on the spot. Use only abbreviations that Full already defined.
 
-**Highlight.** Key words stay yellow. Leave connective cues (`–`, `+`, `→`) and bold terms unhighlighted.
+**Highlight.** KW is the only document with yellow highlights. Key words show in yellow. Leave connective cues (`–`, `+`, `→`) and bold terms unhighlighted.
 
 **Visuals.** Keep formulas, architecture and flow diagrams, and any visual a cue depends on. Drop duplicates and example screenshots. Cut the caption to a cue plus its source or timestamp.
 

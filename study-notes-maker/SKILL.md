@@ -1,6 +1,6 @@
 ---
 name: study-notes-maker
-description: Turns any study source (YouTube video or transcript, course lecture, article, PDF chapter, slides, exam question bank) into two-document study notes - a Full Notes .docx for explaining aloud and a KW (keywords) .docx for rebuilding the answer aloud - written like a student taking notes while a teacher teaches, with yellow cue highlights, mnemonics and visuals under each concept, in a built-in style or the user's own style learned from their example notes. Use whenever the user shares a transcript, video link, lecture, article or document and asks for notes, study notes, revision notes, KW or keyword notes, exam prep notes, or says "make notes from this", even if they never say Full or KW.
+description: Turns any study source (YouTube video or transcript, course lecture, article, PDF chapter, slides, exam question bank) into two-document study notes - a Full Notes .docx for explaining aloud and a KW (keywords) .docx for rebuilding the answer aloud - written like a student taking notes while a teacher teaches, with mnemonics and visuals under each concept and yellow cue highlights in KW, in a built-in style or the user's own style learned from their example notes. Use whenever the user shares a transcript, video link, lecture, article or document and asks for notes, study notes, revision notes, KW or keyword notes, exam prep notes, or says "make notes from this", even if they never say Full or KW.
 license: MIT
 compatibility: Works with any agent that supports Agent Skills and can run code. Needs Python 3 with python-docx (or Node with the docx package). Optional - ffmpeg and yt-dlp for video frames, mermaid-cli for diagrams, LibreOffice for previews.
 metadata:
@@ -32,7 +32,7 @@ Both files come from one JSON file, `notes.json`, built by `scripts/build_notes.
 
 | File | Read when |
 |---|---|
-| `references/style-full.md` | Before writing any Full section. Built-in voice, structure, highlights, mnemonics, worked examples |
+| `references/style-full.md` | Before writing any Full section. Built-in voice, structure, cue marks, mnemonics, worked examples |
 | `references/style-kw.md` | Before cutting KW from Full |
 | `references/style-profile.md` | When the user gives their own example notes. Template for their style profile |
 | `references/visuals.md` | Before adding any image, frame, diagram or placeholder |
@@ -91,7 +91,7 @@ Follow the style profile if there is one, otherwise `references/style-full.md`. 
 
 - **Plain, read-aloud voice.** Built-in style: term first, near-zero articles, spaced en dash as the pause, 1 idea per line.
 - **Keep everything that changes the answer**: not, only, unless, if, may, exact values, units, order of steps.
-- **Yellow highlight on the cue words**, the words that would bring back the answer on the next pass. KW is built from these.
+- **Mark the cue words** with `==…==`: the words that would bring back the answer on the next pass. KW is built from these. Full shows them as plain text (no yellow), so it stays clean to read aloud. Only KW shows them in yellow.
 - **A mnemonic for every list of 3 or more items worth recalling.** Letters in item order, letter count equal to item count.
 - **Abbreviations**: define at first use, like `Delta Lake (DL)`, and list each one in `abbreviations` in `notes.json`.
 - **Source-faithful**: no facts from outside the source. Garbled or misheard and context cannot settle it → `[unclear in source]`.
