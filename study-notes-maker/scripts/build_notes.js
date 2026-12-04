@@ -21,6 +21,8 @@ const MARGIN_LR = 1238;
 const MARGIN_TB = 1094;
 let CONTENT_W = PAGE_W - 2 * MARGIN_LR;
 const DXA_PER_IN = 1440;
+// Cue marks (==...==) show as yellow only in KW, unless notes.json sets style.full_highlights
+let SHOW_HL = true;
 
 // ---------- inline markup ----------
 // **bold**  ==highlight==  `mono`  [text](url)
@@ -33,7 +35,7 @@ function parseInline(text, base = {}) {
     if (mono && !base.size) o.size = 20;
     if (bold || base.bold) o.bold = true;
     if (base.italics) o.italics = true;
-    if (hl) o.highlight = "yellow";
+    if (hl && SHOW_HL) o.highlight = "yellow";
     if (extra.underline) o.underline = {};
     return new TextRun(o);
   };
@@ -267,6 +269,7 @@ function sourceLine(src) {
 }
 
 function buildDoc(notes, sections, which, baseDir) {
+  SHOW_HL = which === "kw" || !!(notes.style && notes.style.full_highlights);
   const ctx = { instance: 0, baseDir, source: notes.source };
   const children = [...sourceLine(notes.source)];
   for (const s of sections) {

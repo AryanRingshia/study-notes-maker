@@ -28,6 +28,7 @@ One JSON file drives both documents. `scripts/build_notes.py` (or `scripts/build
 - `source.no_timestamps` – `true` when the transcript has no timestamps. QA then skips the timestamp check.
 - `page` – `"A4"` (default) or `"Letter"`.
 - `style.allow_em_dash` – `true` only when the user's style profile uses em dashes. Default `false`: QA flags any em dash as an error.
+- `style.full_highlights` – `true` only when the user's style profile highlights Full too. Default `false`: Full has no yellow, KW does.
 - `abbreviations` – every short form the notes use. QA checks each one is defined at first use in Full, as `Long form (SHORT)`.
 - `sections` and/or `section_files` – sections are rendered in order: inline `sections` first, then each file in `section_files`. A section file holds a JSON array of sections. Paths are relative to `notes.json`.
 
@@ -53,11 +54,11 @@ One JSON file drives both documents. `scripts/build_notes.py` (or `scripts/build
 | Markup | Renders |
 |---|---|
 | `**bold**` | bold |
-| `==cue==` | yellow highlight |
+| `==cue==` | Cue word. Yellow highlight in KW. Plain text in Full, unless `style.full_highlights` is `true` |
 | `` `code` `` | Consolas |
 | `[text](https://…)` | hyperlink |
 
-These nest: `**==Forming==**` is bold and highlighted. Use the spaced en dash ` – ` as the separator, never an em dash.
+These nest: `**==Forming==**` is bold and marked as a cue. Use the spaced en dash ` – ` as the separator, never an em dash.
 
 ## Blocks
 

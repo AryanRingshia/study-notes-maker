@@ -25,6 +25,8 @@ FONT, MONO, MATH = "Calibri", "Consolas", "Cambria Math"
 PAGES = {"A4": (8.27, 11.69), "LETTER": (8.5, 11.0)}
 MARGIN_LR, MARGIN_TB = 0.86, 0.76
 HYPERLINK_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"
+# Cue marks (==...==) show as yellow only in KW, unless notes.json sets style.full_highlights
+SHOW_HL = True
 
 # pPr children that must come after w:shd, in schema order
 SHD_SUCCESSORS = ["w:tabs", "w:suppressAutoHyphens", "w:kinsoku", "w:wordWrap", "w:overflowPunct",
@@ -76,7 +78,7 @@ def add_text(par, text, bold=False, hl=False, mono=False, color=INK, size=None, 
         r.font.size = Pt(10)
     if bold:
         r.bold = True
-    if hl:
+    if hl and SHOW_HL:
         r.font.highlight_color = WD_COLOR_INDEX.YELLOW
 
 
@@ -435,6 +437,8 @@ def load_sections(notes, base_dir):
 
 
 def build(notes, sections, which, base_dir):
+    global SHOW_HL
+    SHOW_HL = which == "kw" or bool((notes.get("style") or {}).get("full_highlights"))
     doc, content_w = new_doc(notes.get("page"))
     doc.core_properties.title = f"{(notes.get('source') or {}).get('title') or notes.get('topic')} – {'Full Notes' if which == 'full' else 'KW'}"
     doc.core_properties.author = "study-notes-maker"
